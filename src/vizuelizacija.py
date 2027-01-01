@@ -3,6 +3,7 @@
 import matplotlib.pyplot as plt
 from src.generator import generateMatrix, generateClusters
 from src.problem import napravi_matricu_rastojanja, duzina_rute, pocetna_ruta
+from src.algoritmi import hill_climbing, simulated_annealing
 
 import matplotlib
 matplotlib.use("TkAgg")     # otvara poseban prozor koji podrzava animaciju
@@ -63,6 +64,39 @@ def animiraj_rutu(locations, matrix, route_history, pause):
         plt.pause(pause)
 
     plt.show()
+
+def animiraj_sa(locations, result, pause):
+    figure, axes = plt.subplots(1, 2, figsize=(14, 6))
+    snapshots = result["snapshots"]
+    history = result["history"]
+
+    for step in range(len(snapshots)):
+        if not plt.fignum_exists(figure.number):
+            return
+
+        snapshot = snapshots[step]
+        iteration = snapshot["iteration"]
+
+        axes[0].clear()
+        title = "Temperatura: " + str(round(snapshot["temperature"], 1))
+        title = title + ", duzina: " + str(round(snapshot["length"], 1))
+        nacrtaj_rutu(axes[0], locations, snapshot["route"], title)
+
+        axes[1].clear()
+        axes[1].plot(history[0:iteration + 1], color="darkorange")
+        axes[1].set_xlim(0, len(history))
+        axes[1].set_ylim(0, max(history) * 1.05)
+        axes[1].set_xlabel("Iteracija")
+        axes[1].set_ylabel("Duzina trenutne rute")
+        axes[1].set_title("Duzina kroz iteracije")
+
+        plt.pause(pause)
+
+    axes[0].clear()
+    nacrtaj_rutu(axes[0], locations, result["route"], "Najbolja ruta: " + str(round(result["length"], 1)))
+    plt.show()
+
+
 if __name__ == "__main__":
     from src.algoritmi import hill_climbing
 
@@ -71,5 +105,11 @@ if __name__ == "__main__":
     matrix = napravi_matricu_rastojanja(locations)
     start_route = pocetna_ruta(num_locations, 42)
 
-    result = hill_climbing(start_route, matrix, "dva_opt", 1)
-    animiraj_rutu(locations, matrix, result["route_history"], 0.7)
+    algorithm = "HC"
+
+    if algorithm == "HC":
+        result = hill_climbing(start_route, matrix, "dva_opt", 1)
+        animiraj_rutu(locations, matrix, result["route_history"], 0.7)
+    else:
+        result = simulated_annealing(start_route, matrix, "dva_opt", 1)
+        animiraj_sa(locations, result, 0.2)
