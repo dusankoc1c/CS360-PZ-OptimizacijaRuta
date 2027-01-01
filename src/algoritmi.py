@@ -4,6 +4,35 @@ import time
 from src.problem import duzina_rute
 from src.susedi import make_neighbour
 import math
+import itertools
+
+def brute_force(matrix):
+    num_locations = len(matrix)
+    best_route = None
+    best_len = float("inf")
+    iteration = 0
+    start_time = time.perf_counter()
+
+    if num_locations > 11:
+        raise ValueError("Brute force radi za najvise 11 lokacija.")
+
+    for order in itertools.permutations(range(1, num_locations)):
+        route = [0] + list(order) + [0]
+        length = duzina_rute(route, matrix)
+
+        if length < best_len:
+            best_len = length
+            best_route = route
+
+        iteration += 1
+
+    return {
+        "route": best_route,
+        "length": best_len,
+        "time": time.perf_counter() - start_time,
+        "iterations": iteration
+    }
+
 def simulated_annealing(start_route, matrix, operator, seed,
                         start_temperature=100, cooling=0.9995, min_temperature=0.1):
     generator = random.Random(seed)
@@ -129,6 +158,17 @@ if __name__ == "__main__":
         print("seed", seed, "| HC:", round(hc["length"], 1), "| SA:", round(sa["length"], 1),
               "| prihvacenih gorih:", sa["worse_accepted"],
               "| validna:", tsp_check(sa["route"], num_locations))
+
+    print("Poredjenje sa optimumom:")
+    for small_size in [8, 9, 10]:
+        small_matrix = napravi_matricu_rastojanja(generateMatrix(small_size, 42))
+        small_start = pocetna_ruta(small_size, 42)
+        bf = brute_force(small_matrix)
+        hc = hill_climbing(small_start, small_matrix, "dva_opt", 1)
+        sa = simulated_annealing(small_start, small_matrix, "dva_opt", 1)
+        print(small_size, "lokacija | optimum:", round(bf["length"], 1),
+              "| HC:", round(hc["length"], 1), "| SA:", round(sa["length"], 1),
+              "| BF ruta:", bf["iterations"], "| BF vreme:", round(bf["time"], 3), "s")
 
     figure, axes = plt.subplots(1, 2, figsize=(13, 6))
     nacrtaj_rutu(axes[0], locations, start_route, "Pocetna: " + str(round(start_length, 1)))
