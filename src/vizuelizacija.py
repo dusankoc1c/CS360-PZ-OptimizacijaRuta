@@ -4,6 +4,9 @@ import matplotlib.pyplot as plt
 from src.generator import generateMatrix, generateClusters
 from src.problem import napravi_matricu_rastojanja, duzina_rute, pocetna_ruta
 
+import matplotlib
+matplotlib.use("TkAgg")     # otvara poseban prozor koji podrzava animaciju
+import matplotlib.pyplot as plt
 
 def nacrtaj_rutu(axis, locations, route, title):
 
@@ -26,19 +29,47 @@ def nacrtaj_rutu(axis, locations, route, title):
     axis.set_aspect("equal")
     axis.legend()
 
+def ima_liniju(route, a, b):
+    for i in range(len(route) - 1):
+        if route[i] == a and route[i + 1] == b:
+            return True
+        if route[i] == b and route[i + 1] == a:
+            return True
+    return False
 
-if __name__ == "__main__":
-    num_locations = 10
-    seed = 19
 
-    random_locations = generateMatrix(num_locations, seed)
-    cluster_locations = generateClusters(num_locations, 3, seed)
+def animiraj_rutu(locations, matrix, route_history, pause):
+    figure, axis = plt.subplots(figsize=(8, 8))
 
-    route = pocetna_ruta(num_locations, seed)
-    random_length = duzina_rute(route, napravi_matricu_rastojanja(random_locations))
-    cluster_length = duzina_rute(route, napravi_matricu_rastojanja(cluster_locations))
+    for step in range(len(route_history)):
+        if not plt.fignum_exists(figure.number):
+            return
 
-    figure, axes = plt.subplots(1, 2, figsize=(13, 6))
-    nacrtaj_rutu(axes[0], random_locations, route, "Nasumicne, duzina: " + str(round(random_length, 1)))
-    nacrtaj_rutu(axes[1], cluster_locations, route, "Kvartovi, duzina: " + str(round(cluster_length, 1)))
+        route = route_history[step]
+        length = duzina_rute(route, matrix)
+
+        axis.clear()
+        title = "Poboljsanje " + str(step) + " / " + str(len(route_history) - 1)
+        title = title + ", duzina: " + str(round(length, 1))
+        nacrtaj_rutu(axis, locations, route, title)
+
+        if step > 0:
+            for i in range(len(route) - 1):
+                if not ima_liniju(route_history[step - 1], route[i], route[i + 1]):
+                    start = locations[route[i]]
+                    end = locations[route[i + 1]]
+                    axis.plot([start[0], end[0]], [start[1], end[1]], color="green", linewidth=4)
+
+        plt.pause(pause)
+
     plt.show()
+if __name__ == "__main__":
+    from src.algoritmi import hill_climbing
+
+    num_locations = 30
+    locations = generateMatrix(num_locations, 42)
+    matrix = napravi_matricu_rastojanja(locations)
+    start_route = pocetna_ruta(num_locations, 42)
+
+    result = hill_climbing(start_route, matrix, "dva_opt", 1)
+    animiraj_rutu(locations, matrix, result["route_history"], 0.7)
