@@ -1,0 +1,4 @@
+Lokacija,Algoritam,Pocetna (prosek),Najbolja,Prosek,Najgora,Std. devijacija,Unapredjenje %,Vreme (s),Operator
+30,HC,1524.6,518.1,591.5,720.8,58.6,61.0,0.027,swap
+30,HC,1524.6,463.5,551.9,697.0,54.8,63.7,0.026,insert
+30,HC,1524.6,425.7,444.7,475.8,15.3,70.7,0.027,dva_opt
